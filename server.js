@@ -2,6 +2,7 @@ const express = require('express');
 const app = express();
 
 app.use(express.json());
+app.use(express.static('public'));
 
 // In-memory "database" of checked-in attendees
 const checkedInAttendees = new Set();
