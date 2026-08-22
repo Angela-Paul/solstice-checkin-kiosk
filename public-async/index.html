@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Solstice Events - Check-In Kiosk (Async)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 500px; margin: 60px auto; text-align: center; }
+    input { padding: 10px; font-size: 16px; width: 200px; }
+    button { padding: 10px 20px; font-size: 16px; margin-left: 10px; cursor: pointer; }
+    #result { margin-top: 30px; font-size: 20px; padding: 20px; border-radius: 8px; }
+    .pending { background: #d1ecf1; color: #0c5460; }
+    .checked-in { background: #d4edda; color: #155724; }
+    .duplicate { background: #fff3cd; color: #856404; }
+    .error { background: #f8d7da; color: #721c24; }
+  </style>
+</head>
+<body>
+  <h1>Solstice Events Co.</h1>
+  <p>Attendee Check-In Kiosk (Async / Post-Pivot)</p>
+
+  <input type="text" id="attendeeId" placeholder="Scan or enter Attendee ID">
+  <button onclick="checkIn()">Check In</button>
+
+  <div id="result"></div>
+
+  <script>
+    async function checkIn() {
+      const attendeeId = document.getElementById('attendeeId').value;
+      const resultDiv = document.getElementById('result');
+
+      const res = await fetch('/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ attendeeId })
+      });
+      const data = await res.json();
+
+      if (res.status === 202) {
+        resultDiv.className = 'pending';
+        resultDiv.textContent = `⏳ Pending: badge printing for ${attendeeId}...`;
+        pollStatus(attendeeId, resultDiv);
+      } else if (res.status === 409) {
+        resultDiv.className = 'duplicate';
+        resultDiv.textContent = `⚠️ ${data.message}`;
+      } else {
+        resultDiv.className = 'error';
+        resultDiv.textContent = `❌ ${data.error}`;
+      }
+    }
+
+    function pollStatus(attendeeId, resultDiv) {
+      const interval = setInterval(async () => {
+        const res = await fetch(`/status/${attendeeId}`);
+        const data = await res.json();
+
+        if (data.status === 'checked_in') {
+          clearInterval(interval);
+          resultDiv.className = 'checked-in';
+          resultDiv.textContent = `✅ Checked In: ${attendeeId}`;
+        }
+      }, 500);
+    }
+  </script>
+</body>
+</html>
